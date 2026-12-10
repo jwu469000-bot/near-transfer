@@ -195,6 +195,7 @@ func (w *widget) setExpanded(expanded bool) {
 	}
 	user32.NewProc("SetWindowTextW").Call(w.hwnd, uintptr(unsafe.Pointer(wide(title))))
 	w.applyLayout(area)
+	w.applyTopmost()
 }
 
 func (w *widget) savePosition() {

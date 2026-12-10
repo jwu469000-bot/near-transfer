@@ -2,6 +2,7 @@ package cn.jinchuan.transfer;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -51,6 +52,7 @@ public final class MainActivity extends Activity {
     private static final int SCAN = 1;
     private static final int PICK = 2;
     private static final int SAVE = 3;
+    private static final String TAILSCALE_PACKAGE = "com.tailscale.ipn";
     private static final int CANVAS = 0xfff6f7fb;
     private static final int WHITE = Color.WHITE;
     private static final int INK = 0xff182039;
@@ -964,11 +966,27 @@ public final class MainActivity extends Activity {
     private void showConnectionSettings() {
         if (leaving || session == null) return;
         new AlertDialog.Builder(this).setTitle("连接设置")
-                .setItems(new String[]{"更新电脑地址", "异地连接", "解除绑定"}, (dialog, item) -> {
+                .setItems(new String[]{"更新电脑地址", "异地连接", "打开 Tailscale", "解除绑定"}, (dialog, item) -> {
                     if (item == 0) updateAddress(false);
                     else if (item == 1) updateAddress(true);
+                    else if (item == 2) openTailscale();
                     else askLeave();
                 }).show();
+    }
+
+    private void openTailscale() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(TAILSCALE_PACKAGE);
+        if (launch != null) {
+            try {
+                startActivity(launch);
+                return;
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                // The launcher may have become unavailable after the lookup.
+            }
+        }
+        new AlertDialog.Builder(this).setTitle("打开 Tailscale")
+                .setMessage("请安装或启用 Tailscale，然后重试。")
+                .setPositiveButton("知道了", null).show();
     }
 
     private void updateAddress(boolean remote) {

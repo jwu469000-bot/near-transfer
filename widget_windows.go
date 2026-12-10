@@ -17,6 +17,16 @@ const widgetWidth, widgetHeight = 324, 205
 const ballDiameter = 42
 
 const (
+	wsExTopmost    = 0x00000008
+	wsExToolWindow = 0x00000080
+	hwndTopmost    = ^uintptr(0)
+	hwndNotTopmost = ^uintptr(1)
+	swpNoSize      = 0x0001
+	swpNoMove      = 0x0002
+	swpNoActivate  = 0x0010
+)
+
+const (
 	sendAction = iota
 	inboxAction
 	textAction
@@ -167,13 +177,9 @@ func showWidget(h *hub) error {
 	w.view, _ = h.widgetStatus()
 	activeWidget = w
 	defer func() { activeWidget = nil }()
-	ex := uintptr(0x80)
-	if w.prefs.Pin {
-		ex |= 0x8
-	}
 	initial := uintptr(0x80000000)
 	window, _, err := user32.NewProc("CreateWindowExW").Call(
-		ex, uintptr(unsafe.Pointer(wide(widgetClass))), uintptr(unsafe.Pointer(wide("近传 · 单击展开"))),
+		wsExToolWindow|wsExTopmost, uintptr(unsafe.Pointer(wide(widgetClass))), uintptr(unsafe.Pointer(wide("近传 · 单击展开"))),
 		0x80080000, initial, initial, uintptr(ballDiameter), uintptr(ballDiameter), 0, 0, instance, 0)
 	if window == 0 {
 		return err
@@ -255,6 +261,15 @@ func (w *widget) refresh() {
 }
 
 func (w *widget) redraw() { invalidateWindow.Call(w.hwnd, 0, 0) }
+
+func (w *widget) applyTopmost() {
+	// Keep the collapsed entry visible when another window takes focus.
+	order := hwndNotTopmost
+	if !w.expanded || w.prefs.Pin {
+		order = hwndTopmost
+	}
+	user32.NewProc("SetWindowPos").Call(w.hwnd, order, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivate)
+}
 
 func (w *widget) canCancel() bool {
 	if w.view.batch != nil {
@@ -505,7 +520,7 @@ func (w *widget) menu() {
 	add(1, "配对与安装…", 0)
 	add(2, "打开收件箱", 0)
 	add(0, "", 0x800)
-	add(3, "窗口置顶", check(w.prefs.Pin))
+	add(3, "面板置顶", check(w.prefs.Pin))
 	auto := startupEnabled()
 	add(4, "登录 Windows 时打开", check(auto))
 	flags := uintptr(0)
@@ -533,11 +548,7 @@ func (w *widget) menu() {
 		w.openInbox()
 	case 3:
 		w.prefs.Pin = !w.prefs.Pin
-		top := ^uintptr(1)
-		if w.prefs.Pin {
-			top = ^uintptr(0)
-		}
-		user32.NewProc("SetWindowPos").Call(w.hwnd, top, 0, 0, 0, 0, 0x13)
+		w.applyTopmost()
 		w.savePosition()
 	case 4:
 		if err := setStartup(!auto); err != nil {

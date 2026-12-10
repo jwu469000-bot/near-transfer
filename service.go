@@ -37,7 +37,7 @@ var webFiles embed.FS
 var indexPage = template.Must(template.ParseFS(webFiles, "web/index.html"))
 var installerAPK, _ = webFiles.ReadFile("web/install/near-transfer-android.apk")
 
-const androidVersion = "1.3.0"
+const androidVersion = "1.3.1"
 const installerName = "NearTransfer-Android-" + androidVersion + ".apk"
 const transferCanceled = "传输已取消。"
 

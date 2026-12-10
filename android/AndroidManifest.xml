@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="cn.jinchuan.transfer"
-    android:versionCode="130"
-    android:versionName="1.3.0">
+    android:versionCode="131"
+    android:versionName="1.3.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <queries>
+        <package android:name="com.tailscale.ipn" />
+    </queries>
     <application
         android:allowBackup="false"
         android:icon="@drawable/near_brand"
